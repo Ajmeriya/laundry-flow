@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laundry-backend
+    ports:
+      - "8080:8080"
+    environment:
+      # Database Configuration
+      - MYSQL_HOST=mysql
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/new_laundry_db2
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${MYSQL_PASSWORD:-your_password}
+      
+      # JWT Configuration
+      - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-this-in-production-min-256-bits}
+      
+      # Cloudinary Configuration
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
+      
+      # Image Processing Service
+      - IMAGE_PROCESSING_SERVICE_URL=${IMAGE_PROCESSING_SERVICE_URL:-http://image-processing:5001}
+      
+      # CORS
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}
+    depends_on:
+      - mysql
+    networks:
+      - laundry-network
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    container_name: laundry-mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_PASSWORD:-your_password}
+      - MYSQL_DATABASE=new_laundry_db2
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - laundry-network
+    restart: unless-stopped
+
+  image-processing:
+    build:
+      context: ../image-processing
+      dockerfile: Dockerfile
+    container_name: laundry-image-processing
+    ports:
+      - "5001:5001"
+    environment:
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
+    networks:
+      - laundry-network
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+
+networks:
+  laundry-network:
+    driver: bridge
+
+// update 3
